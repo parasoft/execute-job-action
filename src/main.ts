@@ -91,6 +91,11 @@ export async function run() {
                     }
                     let environmentNames = extractEnvironmentNames(job);
                     res.reportIds.forEach((reportId, index) => {
+                        const reportNum = Number(reportId);
+                        if (Number.isNaN(reportNum)) {
+                            core.error("Received a report ID that was not a number");
+                            return;
+                        }
                         let downloadPromise = reportController.downloadReport(reportId, index, environmentNames.length > 0 ? environmentNames.shift() : null).catch((err) => {
                                 core.error("Failed to download report from CTP");
 			    });
