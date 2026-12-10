@@ -54,7 +54,6 @@ export class WebService {
             options.port = parseInt(this.baseURL.port);
         }
         if (this.protocolLabel === 'https:') {
-            options['rejectUnauthorized'] = false;
             options['agent'] = false;
         }
         if (this.authorization && this.authorization['username']) {
@@ -126,7 +125,6 @@ export class WebService {
             options.port = parseInt(this.baseURL.port);
         }
         if (this.protocolLabel === 'https:') {
-            options['rejectUnauthorized'] = false;
             options['agent'] = false;
         }
         if (this.authorization && this.authorization['username']) {

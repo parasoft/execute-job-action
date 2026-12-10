@@ -44,7 +44,6 @@ export class ReportController {
                 headers: form.getHeaders()
             };
             if (protocol === 'https:') {
-                options['rejectUnauthorized'] = false;
                 options['agent'] = false;
                 if (this.dtpService.authorization && this.dtpService.authorization['username']) {
                     options.auth = this.dtpService.authorization['username'] + ':' + this.dtpService.authorization['password'];
