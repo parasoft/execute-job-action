@@ -2,7 +2,6 @@ import * as process from 'process'
 import * as cp from 'child_process'
 import * as path from 'path'
 import * as core from '@actions/core';
-import * as main from '../src/main';
 import * as service from '../src/service';
 import q from 'q';
 import http from 'http';
@@ -12,44 +11,47 @@ const jobHistoryResponse_WAITING = {"context":{},"id":12,"jobId":20,"jobName":"P
 const jobHistoryResponse_RUNNING = {"context":{},"id":12,"jobId":20,"jobName":"Parabank Job","startTime":1610748281466,"status":"RUNNING","testExecutionIds":["801757114"],"testHistories":[],"username": ""}
 const jobHistoryResponse_SUCCESS = {"completionTime":1610748286577,"context":{},"id":12,"jobId":20,"jobName":"Parabank Job","reportIds":[69],"startTime":1610748281466,"status":"PASSED","testExecutionIds":["801757114"],"testHistories":[{"instanceId":18,"name":"Parabank","reportId":69,"status":"PASSED","testScenarioId":5}],"username":""}
 
+jest.spyOn(core, 'getInput').mockImplementation((val) => {
+    if (val === 'ctpUrl') {
+        return 'https://fake-ctp-endpoint:8080/em/';
+    } else if (val === 'ctpUsername' || val === 'ctpPassword') {
+        return 'admin';
+    } else if (val === 'ctpJob') {
+        return 'fake-job';
+    }
+});
+jest.spyOn(service.WebService.prototype, 'performPOST').mockImplementation((path, data) => {
+    let def = q.defer();
+    let promise = new Promise((resolve, reject) => {
+        def.resolve = resolve;
+        def.reject = reject;
+    });
+    console.log('mock-performPOST invoked');
+    if (path === '/api/v2/jobs/20/histories?async=true') {
+        var res = new http.IncomingMessage(null);
+        res.statusCode = 200;
+        def.resolve(jobHistoryResponse_SUCCESS);
+    }
+    return promise
+});
+jest.spyOn(service.WebService.prototype, 'performGET').mockImplementation((path, handler, dataHandler) => {
+    let def = q.defer();
+    let promise = new Promise((resolve, reject) => {
+        def.resolve = resolve;
+        def.reject = reject;
+    });
+    console.log('mock-performGET invoked');
+    if (path === '/api/v2/jobs') {
+        let res = new http.IncomingMessage(null);
+        res.statusCode = 200;
+        handler(res, def, JSON.stringify(jobsResponse));
+    }
+    return promise;
+});
+
+import * as main from '../src/main';
+
 test('test basic execute job scenario', () => {
-    jest.spyOn(core, 'getInput').mockImplementation((val) => {
-        if (val === 'ctpUrl') {
-            return 'https://fake-ctp-endpoint:8080/em/'
-        } else if (val === 'ctpUsername' || val === 'ctpPassword') {
-            return 'admin';
-        } else if ('ctpJob') {
-            return 'fake-job'
-        }
-    });
-    jest.spyOn(service.WebService.prototype, 'performPOST').mockImplementation((path, data) => {
-        let def = q.defer();
-        let promise = new Promise((resolve, reject) => {
-            def.resolve = resolve;
-            def.reject = reject;
-        });
-        console.log('mock-performPOST invoked');
-        if (path === '/api/v2/jobs/20/histories?async=true') {
-            var res = new http.IncomingMessage(null);
-            res.statusCode = 200;
-            def.resolve(jobHistoryResponse_SUCCESS);
-        }
-        return promise
-    });
-    jest.spyOn(service.WebService.prototype, 'performGET').mockImplementation((path, handler, dataHandler) => {
-        let def = q.defer();
-        let promise = new Promise((resolve, reject) => {
-            def.resolve = resolve;
-            def.reject = reject;
-        });
-        console.log('mock-performGET invoked');
-        if (path === '/api/v2/jobs') {
-            let res = new http.IncomingMessage(null);
-            res.statusCode = 200;
-            handler(res, def, JSON.stringify(jobsResponse));
-        }
-        return promise;
-    });
     main.run();
 });
 
